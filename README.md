@@ -23,6 +23,20 @@ irm https://raw.githubusercontent.com/anhoev/rustdesk-setup/main/install.ps1 | i
 Máy dùng để điều khiển (PC khác, Mac, điện thoại) cũng phải trỏ về cùng server với cùng Key:
 mở RustDesk → ⋮ cạnh ID → Network → ID Server `rustdesk.atcgroup.cc`, Key như trong `install.ps1`.
 
+## Điều khiển từ Chrome, không cần cài gì
+
+Server hỗ trợ bản web của RustDesk qua WSS (`wss://rustdesk.atcgroup.cc/ws/id` và `/ws/relay`).
+
+1. Mở **https://rustdesk.com/web** trong Chrome, Edge hoặc trình duyệt khác.
+2. Bấm ⋮ (góc trên bên phải) → **Network** → **ID/Relay server**. Điền ID server `rustdesk.atcgroup.cc`
+   và Key như trong `install.ps1`, để trống API server rồi bấm **OK**. Dòng cảnh báo màu cam về HTTP có thể bỏ qua:
+   trang web luôn nối tới server bằng WSS. Trình duyệt nhớ cài đặt này cho những lần sau.
+3. Gõ ID của máy cần điều khiển → Enter → nhập mật khẩu cố định.
+
+Trình duyệt chỉ làm bên điều khiển; máy bị điều khiển vẫn phải cài RustDesk bằng lệnh ở trên. Nếu không nối thẳng
+được bằng WebRTC, sau khoảng 2,5 giây kết nối tự chuyển sang đi qua relay của server. Mã của trang web tải từ
+rustdesk.com.
+
 ## Script làm những gì
 
 - Tải RustDesk chính thức từ GitHub, so SHA-256; nếu không khớp thì dừng, không cài.
