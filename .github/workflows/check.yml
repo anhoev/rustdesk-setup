@@ -1,0 +1,56 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Parse with Windows PowerShell 5.1, ASCII only
+        shell: powershell
+        run: |
+          $tokens = $null; $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$tokens, [ref]$errors)
+          foreach ($e in $errors) { Write-Host "::error file=install.ps1,line=$($e.Extent.StartLineNumber)::$($e.Message)" }
+          if ($errors.Count) { exit 1 }
+          $high = @([IO.File]::ReadAllBytes("$PWD\install.ps1") | Where-Object { $_ -gt 127 })
+          if ($high.Count) { Write-Host '::error file=install.ps1::non-ASCII bytes; Windows PowerShell 5.1 reads BOM-less files as ANSI'; exit 1 }
+          "Windows PowerShell $($PSVersionTable.PSVersion): parse ok"
+
+      - name: PSScriptAnalyzer (errors fail the build)
+        shell: powershell
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }
+          $found = @(Invoke-ScriptAnalyzer -Path install.ps1 -ExcludeRule PSAvoidUsingWriteHost)
+          $found | Format-Table Severity, Line, RuleName, Message -AutoSize -Wrap | Out-String -Width 220 | Write-Host
+          if ($found | Where-Object Severity -eq 'Error') { exit 1 }
+
+      - name: Pinned SHA-256 equal the RustDesk release digests
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $text = Get-Content -Raw install.ps1
+          $version = ([regex]'(?m)^\s*\$version = ''([0-9.]+)''').Match($text).Groups[1].Value
+          $pins = ([regex]'(?m)^\s*(x86_64|aarch64)\s*=\s*''([0-9a-f]{64})''').Matches($text)
+          if (-not $version -or $pins.Count -ne 2) { Write-Host "::error::version '$version' / $($pins.Count) pins not found"; exit 1 }
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'User-Agent' = 'rustdesk-setup-ci' }
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/rustdesk/rustdesk/releases/tags/$version" -Headers $headers
+          $bad = 0
+          foreach ($pin in $pins) {
+            $name = "rustdesk-$version-$($pin.Groups[1].Value).exe"
+            $asset = $release.assets | Where-Object name -eq $name
+            $want = "sha256:$($pin.Groups[2].Value)"
+            if (-not $asset) { Write-Host "::error::$name is not in release $version"; $bad++ }
+            elseif ($asset.digest -ne $want) { Write-Host "::error::$name digest $($asset.digest), script pins $want"; $bad++ }
+            else { "$name ok ($want)" }
+          }
+          if ($bad) { exit 1 }
