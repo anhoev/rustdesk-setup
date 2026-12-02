@@ -4,7 +4,13 @@ Cài RustDesk lên máy Windows và trỏ thẳng về server RustDesk riêng `r
 
 ## Dùng
 
-Mở **PowerShell** trên máy Windows (không cần mở bằng quyền Admin, script tự xin quyền), dán lệnh này rồi bấm Enter:
+Mở **PowerShell** trên máy Windows (không cần mở bằng quyền Admin, script tự xin quyền), gõ lệnh này rồi bấm Enter:
+
+```powershell
+irm https://atcgroup.cc/rd | iex
+```
+
+Nhớ gõ cả `https://`. Nếu link ngắn hỏng, dùng link dài; link này lấy cùng file thẳng từ GitHub:
 
 ```powershell
 irm https://raw.githubusercontent.com/anhoev/rustdesk-setup/main/install.ps1 | iex
@@ -32,8 +38,20 @@ Chạy lại trên cùng một máy vẫn an toàn: script chỉ ghi lại mật
 Chạy bằng quyền Administrator hoặc SYSTEM, đặt biến môi trường `RUSTDESK_PASSWORD` trước khi chạy:
 
 ```powershell
-$env:RUSTDESK_PASSWORD = '...'; irm https://raw.githubusercontent.com/anhoev/rustdesk-setup/main/install.ps1 | iex
+$env:RUSTDESK_PASSWORD = '...'; irm https://atcgroup.cc/rd | iex
 ```
+
+## Link ngắn `atcgroup.cc/rd`
+
+Link ngắn là Cloudflare Worker `rustdesk-short-link` (mã ở `short-link/`), gắn route `atcgroup.cc/rd`.
+Worker tự tải `install.ps1` từ nhánh `main` rồi trả về cho máy, không chuyển hướng sang GitHub. Nhờ vậy máy chỉ
+nói chuyện với Cloudflare; Windows PowerShell 5.1 đời cũ chưa bật TLS 1.2 vẫn tải được script. Gõ `http://` thì
+Worker chuyển sang `https://`.
+Push lên `main` sẽ có hiệu lực sau vài phút (GitHub cache khoảng 5 phút, Worker cache thêm 60 giây).
+
+- Deploy: `cd short-link && CLOUDFLARE_ACCOUNT_ID=<account> npx --yes wrangler@4 deploy`.
+  Wrangler cần đăng nhập OAuth có quyền ghi `workers_scripts` và `workers_routes`.
+- Gỡ: `npx --yes wrangler@4 delete --name rustdesk-short-link`. Sau khi gỡ, `atcgroup.cc/rd` trả 404 như trước.
 
 ## Lên bản RustDesk mới
 

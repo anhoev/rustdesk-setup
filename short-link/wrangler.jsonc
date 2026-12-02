@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  // Deploy: CLOUDFLARE_ACCOUNT_ID=<account> npx --yes wrangler@4 deploy   (account id kept out of this public repo)
+  "name": "rustdesk-short-link",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-27",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "atcgroup.cc/rd", "zone_name": "atcgroup.cc" }
+  ]
+}

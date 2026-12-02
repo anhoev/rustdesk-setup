@@ -1,6 +1,9 @@
 # RustDesk for ATC: install the client, point it at our own server, set the permanent password - one command.
 #
-#   irm https://raw.githubusercontent.com/anhoev/rustdesk-setup/main/install.ps1 | iex
+#   irm https://atcgroup.cc/rd | iex
+#
+# (atcgroup.cc/rd is a Cloudflare Worker serving this file, short-link/ here; the long form needs no Worker:
+#  irm https://raw.githubusercontent.com/anhoev/rustdesk-setup/main/install.ps1 | iex)
 #
 # Paste that into Windows PowerShell on the target PC. The script
 #   1. continues in an elevated 64-bit window if it is not in one (UAC prompt),
